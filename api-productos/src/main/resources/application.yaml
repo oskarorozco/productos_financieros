@@ -1,0 +1,37 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: api-productos
+  datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${PRODUCTOS_DB_USER}
+    password: ${PRODUCTOS_DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: ${PRODUCTOS_DB_USER}
+  flyway:
+    enabled: true
+    default-schema: ${PRODUCTOS_DB_USER}
+    schemas: ${PRODUCTOS_DB_USER}
+    create-schemas: false
+    locations: classpath:db/migration
+  kafka:
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+app:
+  kafka:
+    topic:
+      producto-desactivado: ${APP_KAFKA_TOPIC_PRODUCTO_DESACTIVADO}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html

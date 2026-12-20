@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: api-solicitudes
+  datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SOLICITUDES_DB_USER}
+    password: ${SOLICITUDES_DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: ${SOLICITUDES_DB_USER}
+  flyway:
+    enabled: true
+    default-schema: ${SOLICITUDES_DB_USER}
+    schemas: ${SOLICITUDES_DB_USER}
+    create-schemas: false
+    locations: classpath:db/migration
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
