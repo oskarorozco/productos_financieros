@@ -11,27 +11,23 @@ import com.novatec.apiproductos.infrastructure.adapter.in.web.dto.RegistrarProdu
 import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 
 @RestController
 @RequestMapping("/api/v1/productos")
-@Validated
+@RequiredArgsConstructor
 @Tag(name = "Productos", description = "Gestión de los productos")
 public class ProductoController {
 
     private final ProductoUseCase useCase;
-
-    public ProductoController(ProductoUseCase useCase) {
-        this.useCase = useCase;
-    }
 
     @PostMapping
     @Operation(summary = "Registrar un nuevo producto")
