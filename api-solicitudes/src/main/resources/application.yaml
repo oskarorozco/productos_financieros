@@ -1,6 +1,9 @@
+server:
+  port: 8082
+
 spring:
   application:
-    name: api-solicitudes
+    name: solicitudes
   datasource:
     url: ${SPRING_DATASOURCE_URL}
     username: ${SOLICITUDES_DB_USER}
@@ -18,6 +21,20 @@ spring:
     schemas: ${SOLICITUDES_DB_USER}
     create-schemas: false
     locations: classpath:db/migration
+  kafka:
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS}
+    consumer:
+      group-id: ${SPRING_KAFKA_CONSUMER_GROUP_ID}
+      auto-offset-reset: ${SPRING_KAFKA_CONSUMER_AUTO_OFFSET_RESET}
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+
+app:
+  kafka:
+    topic:
+      producto-desactivado: ${APP_KAFKA_TOPIC_PRODUCTO_DESACTIVADO}
+  productos:
+    base-url: ${APP_PRODUCTOS_BASE_URL}
 
 springdoc:
   swagger-ui:
