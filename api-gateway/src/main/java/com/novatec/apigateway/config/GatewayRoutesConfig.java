@@ -1,5 +1,6 @@
 package com.novatec.apigateway.config;
 
+import static org.springframework.cloud.gateway.server.mvc.filter.BeforeFilterFunctions.rewritePath;
 import static org.springframework.cloud.gateway.server.mvc.filter.BeforeFilterFunctions.uri;
 import static org.springframework.cloud.gateway.server.mvc.handler.GatewayRouterFunctions.route;
 import static org.springframework.cloud.gateway.server.mvc.handler.HandlerFunctions.http;
@@ -50,6 +51,26 @@ public class GatewayRoutesConfig {
                 .route(pred, http())
                 .before(uri(URI.create(solicitudesBaseUrl)))
                 .before((ServerRequest req) -> copiarHeaders(req))
+                .build();
+    }
+
+    @Bean
+    public RouterFunction<ServerResponse> productosSwaggerRoute(
+            @Value("${APP_PRODUCTOS_BASE_URL}") String productosBaseUrl) {
+        return route("productos-swagger")
+                .route(path("/docs/productos/**"), http())
+                .before(uri(URI.create(productosBaseUrl)))
+                .before(rewritePath("/docs/productos/(?<segment>.*)", "/${segment}"))
+                .build();
+    }
+
+    @Bean
+    public RouterFunction<ServerResponse> solicitudesSwaggerRoute(
+            @Value("${APP_SOLICITUDES_BASE_URL}") String solicitudesBaseUrl) {
+        return route("solicitudes-swagger")
+                .route(path("/docs/solicitudes/**"), http())
+                .before(uri(URI.create(solicitudesBaseUrl)))
+                .before(rewritePath("/docs/solicitudes/(?<segment>.*)", "/${segment}"))
                 .build();
     }
 }
