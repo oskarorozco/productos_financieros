@@ -1,0 +1,135 @@
+services:
+  postgres:
+    image: postgres:18
+    container_name: postgres-db
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        mkdir -p /tmp/initdb
+        tr -d '\r' < /init-src/01-init-productos.sh > /tmp/initdb/01-init-productos.sh
+        tr -d '\r' < /init-src/02-init-solicitudes.sh > /tmp/initdb/02-init-solicitudes.sh
+        chmod +x /tmp/initdb/01-init-productos.sh /tmp/initdb/02-init-solicitudes.sh
+        cp /tmp/initdb/*.sh /docker-entrypoint-initdb.d/
+        exec docker-entrypoint.sh postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      PRODUCTOS_DB_USER: ${PRODUCTOS_DB_USER}
+      PRODUCTOS_DB_PASSWORD: ${PRODUCTOS_DB_PASSWORD}
+      SOLICITUDES_DB_USER: ${SOLICITUDES_DB_USER}
+      SOLICITUDES_DB_PASSWORD: ${SOLICITUDES_DB_PASSWORD}
+    ports:
+      - "5434:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./api-productos/docker/01-init-productos.sh:/init-src/01-init-productos.sh:ro
+      - ./api-solicitudes/docker/02-init-solicitudes.sh:/init-src/02-init-solicitudes.sh:ro
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  kafka:
+    image: apache/kafka:4.4.0
+    container_name: kafka-broker
+    ports:
+      - "29092:29092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:9092,EXTERNAL://0.0.0.0:29092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    volumes:
+      - kafkadata:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server kafka:9092 > /dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 12
+
+  productos:
+    build: ./api-productos
+    container_name: ms-productos
+    expose:
+      - "8081"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}?currentSchema=${PRODUCTOS_DB_USER}
+      PRODUCTOS_DB_USER: ${PRODUCTOS_DB_USER}
+      PRODUCTOS_DB_PASSWORD: ${PRODUCTOS_DB_PASSWORD}
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      APP_KAFKA_TOPIC_PRODUCTO_DESACTIVADO: productos.desactivado
+      JWT_SECRET: ${JWT_SECRET}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8081/api/v1/productos?page=0&size=1 > /dev/null || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+      start_period: 20s
+
+  solicitudes:
+    build: ./api-solicitudes
+    container_name: ms-solicitudes
+    expose:
+      - "8082"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}?currentSchema=${SOLICITUDES_DB_USER}
+      SOLICITUDES_DB_USER: ${SOLICITUDES_DB_USER}
+      SOLICITUDES_DB_PASSWORD: ${SOLICITUDES_DB_PASSWORD}
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      SPRING_KAFKA_CONSUMER_GROUP_ID: solicitudes-group
+      SPRING_KAFKA_CONSUMER_AUTO_OFFSET_RESET: earliest
+      APP_KAFKA_TOPIC_PRODUCTO_DESACTIVADO: productos.desactivado
+      APP_PRODUCTOS_BASE_URL: http://productos:8081
+      JWT_SECRET: ${JWT_SECRET}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      productos:
+        condition: service_healthy
+  gateway:
+    build: ./api-gateway
+    container_name: api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      APP_PRODUCTOS_BASE_URL: http://productos:8081
+      APP_SOLICITUDES_BASE_URL: http://solicitudes:8082
+      JWT_SECRET: ${JWT_SECRET}
+    depends_on:
+      productos:
+        condition: service_healthy
+      solicitudes:
+        condition: service_started
+  frontend:
+    build: ./front
+    container_name: frontend-angular
+    ports:
+      - "4200:80"
+    depends_on:
+      gateway:
+        condition: service_started
+
+volumes:
+  pgdata:
+  kafkadata:

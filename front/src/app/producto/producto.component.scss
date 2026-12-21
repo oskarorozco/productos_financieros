@@ -1,0 +1,163 @@
+.contenedor {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 1.5rem;
+  display: grid;
+  gap: 1.25rem;
+  font-family: Arial, sans-serif;
+}
+
+.cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+
+  h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    color: #0056b3;
+  }
+}
+
+.navegacion {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.enlace {
+  color: #0056b3;
+  text-decoration: none;
+  font-weight: bold;
+}
+
+.barra-acciones {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.tabla-wrapper {
+  overflow-x: auto;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background-color: #ffffff;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 0.75rem;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+    font-size: 0.9rem;
+  }
+
+  th {
+    background-color: #f8fafc;
+    color: #334155;
+  }
+}
+
+.acciones-celda {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1rem;
+}
+
+.tarjeta,
+.formulario {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 1rem;
+  background-color: #ffffff;
+}
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  h3,
+  p {
+    margin: 0;
+  }
+
+  .meta {
+    color: #475569;
+    font-size: 0.875rem;
+  }
+}
+
+.formulario {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 420px;
+
+  h2 {
+    margin: 0;
+    font-size: 1.2rem;
+  }
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+
+  input,
+  select {
+    padding: 0.55rem 0.7rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 0.95rem;
+  }
+}
+
+button {
+  padding: 0.5rem 0.85rem;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.btn-primario {
+  background-color: #0056b3;
+  color: #ffffff;
+}
+
+.btn-secundario {
+  background-color: #e2e8f0;
+  color: #0f172a;
+}
+
+.btn-peligro {
+  background-color: #dc2626;
+  color: #ffffff;
+}
+
+.resultado,
+.vacio {
+  margin: 0;
+  color: #0f172a;
+}
+
+.error {
+  margin: 0;
+  color: #b91c1c;
+}

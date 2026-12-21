@@ -35,7 +35,23 @@ app:
       producto-desactivado: ${APP_KAFKA_TOPIC_PRODUCTO_DESACTIVADO}
   productos:
     base-url: ${APP_PRODUCTOS_BASE_URL}
+    resilience:
+      connect-timeout-ms: 1500
+      timeout-ms: 2000
+      retry-max-attempts: 3
+      retry-wait-ms: 300
+      failure-rate-threshold: 50
+      sliding-window-size: 6
+      minimum-number-of-calls: 4
+      wait-duration-open-seconds: 15
+      permitted-calls-half-open: 2
+  security:
+    jwt-secret: ${JWT_SECRET}
 
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%X{correlationId}] [%thread] %logger{36} - %msg%n"

@@ -1,0 +1,30 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      server:
+        webmvc:
+          routes:
+            - id: productos-route
+              uri: ${APP_PRODUCTOS_BASE_URL}
+              predicates:
+                - Path=/api/v1/productos,/api/v1/productos/**
+            - id: solicitudes-route
+              uri: ${APP_SOLICITUDES_BASE_URL}
+              predicates:
+                - Path=/api/v1/solicitudes,/api/v1/solicitudes/**
+
+app:
+  security:
+    jwt-secret: ${JWT_SECRET}
+    cookie-secure: false
+  cors:
+    allowed-origins: http://localhost:4200
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%X{correlationId}] [%thread] %logger{36} - %msg%n"

@@ -31,7 +31,13 @@ app:
   kafka:
     topic:
       producto-desactivado: ${APP_KAFKA_TOPIC_PRODUCTO_DESACTIVADO}
+  security:
+    jwt-secret: ${JWT_SECRET}
 
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%X{correlationId}] [%thread] %logger{36} - %msg%n"
