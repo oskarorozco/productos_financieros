@@ -1,0 +1,141 @@
+<section class="contenedor">
+  <header class="cabecera">
+    <h1>Catálogo de Productos Financieros</h1>
+
+    <nav class="navegacion">
+      <a routerLink="/solicitudes" class="enlace">Ver solicitudes</a>
+      @if (auth.isAuthenticated()) {
+        <span>{{ auth.username() }} ({{ auth.role() }})</span>
+        <button type="button" class="btn-secundario" (click)="cerrarSesion()">
+          Salir
+        </button>
+      }
+    </nav>
+  </header>
+
+  @if (auth.isAdmin()) {
+    <div class="barra-acciones">
+      <button type="button" class="btn-primario" (click)="alternarFormulario()">
+        {{ mostrarFormulario() ? 'Cancelar' : 'Crear producto' }}
+      </button>
+    </div>
+
+    @if (productoCreado(); as prod) {
+      <p class="resultado">
+        Producto registrado: <strong>{{ prod.codigo }}</strong> ({{ prod.estado }})
+      </p>
+    }
+
+    @if (mostrarFormulario()) {
+      <form [formGroup]="productoForm" (ngSubmit)="crearProducto()" class="formulario">
+        <h2>Registrar producto</h2>
+
+        <div class="campo">
+          <label for="prod-codigo">Código</label>
+          <input id="prod-codigo" type="text" formControlName="codigo" placeholder="CDT-COP-010" />
+        </div>
+
+        <div class="campo">
+          <label for="prod-nombre">Nombre</label>
+          <input id="prod-nombre" type="text" formControlName="nombre" />
+        </div>
+
+        <div class="campo">
+          <label for="prod-tipo">Tipo</label>
+          <select id="prod-tipo" formControlName="tipo">
+            <option value="CDT">CDT</option>
+            <option value="CUENTA_AHORROS">CUENTA_AHORROS</option>
+            <option value="CUENTA_CORRIENTE">CUENTA_CORRIENTE</option>
+            <option value="TARJETA_CREDITO">TARJETA_CREDITO</option>
+            <option value="CREDITO_CONSUMO">CREDITO_CONSUMO</option>
+          </select>
+        </div>
+
+        <div class="campo">
+          <label for="prod-desc">Descripción</label>
+          <input id="prod-desc" type="text" formControlName="descripcion" />
+        </div>
+
+        <div class="campo">
+          <label for="prod-tasa">Tasa de interés anual (%)</label>
+          <input id="prod-tasa" type="number" step="0.01" formControlName="tasaInteresAnual" />
+        </div>
+
+        <div class="campo">
+          <label for="prod-minimo">Monto mínimo de apertura</label>
+          <input id="prod-minimo" type="number" step="0.01" formControlName="montoMinimoApertura" />
+        </div>
+
+        <div class="campo">
+          <label for="prod-moneda">Moneda</label>
+          <select id="prod-moneda" formControlName="moneda">
+            <option value="COP">COP</option>
+            <option value="USD">USD</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn-primario" [disabled]="productoForm.invalid">
+          Guardar producto
+        </button>
+      </form>
+    }
+
+    @if (productos().length > 0) {
+      <div class="tabla-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Nombre</th>
+              <th>Tipo</th>
+              <th>Moneda</th>
+              <th>Tasa anual</th>
+              <th>Monto mínimo</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of productos(); track p.codigo) {
+              <tr>
+                <td>{{ p.codigo }}</td>
+                <td>{{ p.nombre }}</td>
+                <td>{{ p.tipo }}</td>
+                <td>{{ p.moneda }}</td>
+                <td>{{ p.tasaInteresAnual }}%</td>
+                <td>{{ p.montoMinimoApertura }}</td>
+                <td>{{ p.estado }}</td>
+                <td class="acciones-celda">
+                  <button type="button" class="btn-primario" (click)="irASolicitar(p)">
+                    Solicitar
+                  </button>
+                  <button type="button" class="btn-peligro" (click)="desactivar(p.codigo)">
+                    Desactivar
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="vacio">No hay productos activos disponibles.</p>
+    }
+  } @else {
+    <div class="grid">
+      @for (p of productos(); track p.codigo) {
+        <article class="tarjeta">
+          <h3>{{ p.nombre }}</h3>
+          <p class="meta">{{ p.codigo }} · {{ p.tipo }} · {{ p.moneda }}</p>
+          <p>Tasa anual: {{ p.tasaInteresAnual }}% · Mínimo: {{ p.montoMinimoApertura }}</p>
+        </article>
+      } @empty {
+        <p class="vacio">No hay productos activos disponibles.</p>
+      }
+    </div>
+  }
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+</section>

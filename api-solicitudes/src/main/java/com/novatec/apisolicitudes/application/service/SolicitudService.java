@@ -31,28 +31,35 @@ public class SolicitudService implements SolicitudUseCase {
             String codigoProducto,
             BigDecimal montoInicial,
             Moneda moneda) {
-        String documento = numeroDocumentoCliente.trim();
-        String codigo = codigoProducto.trim().toUpperCase(Locale.ROOT);
         OffsetDateTime ahora = OffsetDateTime.now(ZoneOffset.UTC);
 
-        Optional<ProductoCatalogoInfo> productoOpt = productoCatalogo.consultarPorCodigo(codigo);
-        String motivoRechazo = validarReglas(documento, codigo, montoInicial, moneda, productoOpt);
-
-        EstadoSolicitud estado = motivoRechazo == null ? EstadoSolicitud.PENDIENTE : EstadoSolicitud.RECHAZADA;
-
-        Solicitud solicitud = Solicitud.builder()
-                .numeroDocumentoCliente(documento)
-                .codigoProducto(codigo)
+        Solicitud borrador = Solicitud.builder()
+                .numeroDocumentoCliente(numeroDocumentoCliente)
+                .codigoProducto(codigoProducto)
                 .montoInicial(montoInicial)
                 .moneda(moneda)
-                .estado(estado)
-                .motivoRechazo(motivoRechazo)
+                .estado(EstadoSolicitud.PENDIENTE)
                 .fechaCreacion(ahora)
                 .fechaActualizacion(ahora)
                 .build();
 
-        return repository.guardar(solicitud);
+        Optional<ProductoCatalogoInfo> productoOpt =
+                productoCatalogo.consultarPorCodigo(borrador.codigoProducto());
+        String motivoRechazo = validarReglas(
+                borrador.numeroDocumentoCliente(),
+                borrador.codigoProducto(),
+                borrador.montoInicial(),
+                borrador.moneda(),
+                productoOpt
+        );
+
+        Solicitud finalizada = motivoRechazo == null
+                ? borrador
+                : borrador.rechazar(motivoRechazo, ahora);
+
+        return repository.guardar(finalizada);
     }
+
 
     @Override
     public Solicitud aprobar(Long id) {

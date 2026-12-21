@@ -1,10 +1,12 @@
 package com.novatec.apiproductos.domain.model;
 
+import com.novatec.apiproductos.domain.exception.ProductoInactivoException;
 import lombok.Builder;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.Locale;
+import java.util.Set;
 
 @Builder(toBuilder = true)
 public record Producto(
@@ -22,6 +24,7 @@ public record Producto(
 ) {
     private static final BigDecimal TASA_MINIMA = BigDecimal.ZERO;
     private static final BigDecimal TASA_MAXIMA = new BigDecimal("100");
+    private static final Set<String> TIPOS_PERMITIDOS_EN_USD = Set.of("CUENTA_AHORROS", "CDT");
 
     public Producto {
         if (codigo == null || codigo.isBlank()) {
@@ -50,6 +53,9 @@ public record Producto(
         if (moneda == null) {
             throw new IllegalArgumentException("La moneda debe ser COP o USD");
         }
+        if (moneda == Moneda.USD && !TIPOS_PERMITIDOS_EN_USD.contains(tipo)) {
+            throw new IllegalArgumentException("Los productos en USD solo pueden ser CUENTA_AHORROS o CDT");
+        }
         estado = (estado == null) ? EstadoProducto.ACTIVO : estado;
     }
 
@@ -63,6 +69,9 @@ public record Producto(
             EstadoProducto estado,
             OffsetDateTime ahora
     ) {
+        if (this.estado == EstadoProducto.INACTIVO && estado != EstadoProducto.ACTIVO) {
+            throw new ProductoInactivoException(this.codigo);
+        }
         return this.toBuilder()
                 .nombre(nombre)
                 .tipo(tipo)

@@ -1,0 +1,119 @@
+<section class="contenedor">
+  <header class="cabecera">
+    <h1>Solicitudes de Apertura</h1>
+
+    <nav class="navegacion">
+      <a routerLink="/producto" class="enlace">Ir a productos</a>
+      @if (auth.isAuthenticated()) {
+        <span>{{ auth.username() }} ({{ auth.role() }})</span>
+        <button type="button" class="btn-secundario" (click)="cerrarSesion()">
+          Salir
+        </button>
+      }
+    </nav>
+  </header>
+
+  @if (auth.isAdmin()) {
+    <form [formGroup]="solicitudForm" (ngSubmit)="enviarSolicitud()" class="formulario">
+      <h2>Crear solicitud</h2>
+
+      <div class="campo">
+        <label for="doc">Número de documento</label>
+        <input id="doc" type="text" formControlName="numeroDocumentoCliente" />
+      </div>
+
+      <div class="campo">
+        <label for="cod">Código de producto</label>
+        <input id="cod" type="text" formControlName="codigoProducto" />
+      </div>
+
+      <div class="campo">
+        <label for="monto">Monto inicial</label>
+        <input id="monto" type="number" step="0.01" formControlName="montoInicial" />
+      </div>
+
+      <div class="campo">
+        <label for="moneda">Moneda</label>
+        <select id="moneda" formControlName="moneda">
+          <option value="COP">COP</option>
+          <option value="USD">USD</option>
+        </select>
+      </div>
+
+      <button type="submit" class="btn-primario" [disabled]="solicitudForm.invalid">
+        Enviar solicitud
+      </button>
+
+      @if (resultado(); as res) {
+        <p class="resultado">
+          Solicitud #{{ res.id }}: <strong>{{ res.estado }}</strong>
+          @if (res.motivoRechazo) {
+            — {{ res.motivoRechazo }}
+          }
+        </p>
+      }
+    </form>
+  }
+
+  <form [formGroup]="filtroForm" (ngSubmit)="buscar()" class="buscador">
+    <input
+      type="text"
+      formControlName="numeroDocumento"
+      placeholder="Número de documento del cliente"
+    />
+    <button type="submit" class="btn-primario" [disabled]="filtroForm.invalid">
+      Buscar
+    </button>
+  </form>
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  @if (solicitudes().length > 0) {
+    <div class="tabla-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Producto</th>
+            <th>Monto inicial</th>
+            <th>Estado</th>
+            <th>Motivo</th>
+            @if (auth.isAsesor()) {
+              <th>Acción</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (s of solicitudes(); track s.id) {
+            <tr>
+              <td>#{{ s.id }}</td>
+              <td>{{ s.codigoProducto }}</td>
+              <td>{{ s.montoInicial }} {{ s.moneda }}</td>
+              <td>
+                <span class="estado" [attr.data-estado]="s.estado">
+                  {{ s.estado }}
+                </span>
+              </td>
+              <td>{{ s.motivoRechazo ?? '—' }}</td>
+              @if (auth.isAsesor()) {
+                <td>
+                  @if (s.estado === 'PENDIENTE') {
+                    <button type="button" class="btn-aprobar" (click)="aprobar(s.id)">
+                      Aprobar
+                    </button>
+                  } @else {
+                    <span>—</span>
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else if (buscado() && !error()) {
+    <p class="vacio">No se encontraron solicitudes para ese documento.</p>
+  }
+</section>
