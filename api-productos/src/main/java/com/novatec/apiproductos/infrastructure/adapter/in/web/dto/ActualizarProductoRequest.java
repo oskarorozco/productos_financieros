@@ -2,27 +2,32 @@ package com.novatec.apiproductos.infrastructure.adapter.in.web.dto;
 
 import com.novatec.apiproductos.domain.model.EstadoProducto;
 import com.novatec.apiproductos.domain.model.Moneda;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
 
 public record ActualizarProductoRequest(
-        @NotBlank @Size(max = 120)
+        @Schema(example = "CDT Digital Tasa Fija 360 Días")
+        @Size(max = 120, message = "no puede superar 120 caracteres")
         String nombre,
 
-        @NotBlank @Size(max = 50)
+        @Schema(example = "CDT", description = "En USD solo se permiten CUENTA_AHORROS o CDT")
+        @Size(max = 50, message = "no puede superar 50 caracteres")
         String tipo,
 
+        @Schema(example = "Certificado de depósito a término fijo en pesos colombianos.")
         String descripcion,
 
-        @NotNull @DecimalMin("0.00") @DecimalMax("100.00")
+        @Schema(example = "10.75", description = "Tasa anual entre 0 y 100")
         BigDecimal tasaInteresAnual,
 
-        @NotNull @DecimalMin("0.00")
+        @Schema(example = "500000.00", description = "Monto mínimo mayor o igual a 0")
         BigDecimal montoMinimoApertura,
 
-        @NotNull
+        @Schema(example = "COP")
         Moneda moneda,
 
+        @Schema(example = "ACTIVO", description = "Opcional; si se omite conserva el estado actual")
         EstadoProducto estado
 ) {}

@@ -8,31 +8,28 @@ import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 
 public record RegistrarProductoRequest(
-        @Schema(example = "AHO-COP-001")
-        @NotBlank @Size(max = 50)
+        @Schema(example = "CDT-COP-002", description = "Código único del producto")
+        @Size(max = 50, message = "no puede superar 50 caracteres")
         String codigo,
 
-        @Schema(example = "Cuenta de Ahorros Tradicional")
-        @NotBlank @Size(max = 120)
+        @Schema(example = "CDT Digital Tasa Fija 360 Días")
+        @Size(max = 120, message = "no puede superar 120 caracteres")
         String nombre,
 
-        @Schema(example = "CUENTA_AHORROS")
-        @NotBlank @Size(max = 50)
+        @Schema(example = "CDT", description = "En USD solo se permiten CUENTA_AHORROS o CDT")
+        @Size(max = 50, message = "no puede superar 50 caracteres")
         String tipo,
 
-        @Schema(example = "Cuenta de ahorros en pesos colombianos")
+        @Schema(example = "Certificado de depósito a término fijo en pesos colombianos.")
         String descripcion,
 
-        @Schema(example = "4.50")
-        @NotNull
-        @DecimalMin("0.00") @DecimalMax("100.00")
+        @Schema(example = "10.75", description = "Tasa anual entre 0 y 100")
         BigDecimal tasaInteresAnual,
 
-        @Schema(example = "50000.00")
-        @NotNull @DecimalMin("0.00")
+        @Schema(example = "500000.00", description = "Monto mínimo mayor o igual a 0")
         BigDecimal montoMinimoApertura,
 
-        @NotNull
+        @Schema(example = "COP")
         Moneda moneda,
 
         @Schema(example = "ACTIVO")
