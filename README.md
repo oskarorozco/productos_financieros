@@ -36,14 +36,19 @@ El sistema digitaliza el ciclo de vida del catálogo bancario (`CUENTA_AHORROS`,
 
 ## 3. Pasos de instalación
 
-1. **Clonar el repositorio y entrar a la raíz**:
+1. **Clonar el repositorio**:
+
+   Ingresar a la ruta donde va a dejar su proyecto y clonar el repositorio
 
    ```bash
    git clone <URL_DEL_REPOSITORIO>
-   cd productos_financieros
    ```
 
 2. **Crear y configurar el archivo de variables de entorno `.env` a partir de `.env.example`**:
+
+   * Abrir la consola de comandos e ir a la ruta de la raíz del proyecto "productos_financieros"
+  
+   * Generar archivo .env con base en .env.example:
 
    En PowerShell:
 
@@ -104,6 +109,17 @@ El sistema digitaliza el ciclo de vida del catálogo bancario (`CUENTA_AHORROS`,
    ```
 
    En el primer arranque con el volumen vacío, `postgres:18` inicializa la base `productos_financieros` y ejecuta `01-init-productos.sh` y `02-init-solicitudes.sh` para crear los usuarios y esquemas `productos` y `solicitudes`.
+
+
+5. **Usuarios de prueba**:
+
+Autenticación en `POST http://localhost:8080/auth/login` (o desde `http://localhost:4200/login`):
+
+| Usuario | Contraseña | Rol | Acciones permitidas |
+| --- | --- | --- | --- |
+| `admin` | `Admin*123` | `ADMIN` | Registrar, actualizar y desactivar productos; crear solicitudes |
+| `asesor` | `Asesor*123` | `ASESOR` | Consultar solicitudes y aprobar solicitudes en estado `PENDIENTE` |
+
 
 ---
 
@@ -288,4 +304,69 @@ docker compose logs productos solicitudes | grep "demo-corr-003"
 * Persistir usuarios y roles en un servicio de identidad dedicado o base de datos propia, añadir *refresh tokens* y activar `cookie-secure: true` detrás de TLS/HTTPS.
 * Implementar el patrón *Outbox* transaccional al desactivar productos para garantizar atomicidad entre el cambio en PostgreSQL y la publicación en Kafka, además de un *Dead Letter Topic* (DLT).
 * Exponer OpenAPI agregado directamente desde `api-gateway` e incluir una colección de Postman exportada en el repositorio.
+
+## 9. Diagramas
+
+### Arquitectura de la solución
+
+```mermaid
+flowchart LR
+    U[Navegador]
+    FE[front Angular 4200]
+    GW[api-gateway 8080]
+    PROD[api-productos 8081]
+    SOL[api-solicitudes 8082]
+    KAFKA[Kafka productos.desactivado]
+    PGP[(PostgreSQL esquema productos)]
+    PGS[(PostgreSQL esquema solicitudes)]
+
+    U --> FE
+    U --> GW
+    FE --> GW
+    GW --> PROD
+    GW --> SOL
+    SOL --> PROD
+    PROD --> KAFKA
+    KAFKA --> SOL
+    PROD --> PGP
+    SOL --> PGS
+```
+
+### Diagrama de secuencia
+
+```mermaid
+sequenceDiagram
+    actor U as Usuario
+    participant FE as front
+    participant GW as api-gateway
+    participant SOL as api-solicitudes
+    participant PROD as api-productos
+    participant K as Kafka
+
+    U->>FE: Login
+    FE->>GW: POST /auth/login
+    GW-->>FE: 200 OK Cookie PF_SESSION
+
+    U->>FE: Crear solicitud
+    FE->>GW: POST /api/v1/solicitudes
+    GW->>SOL: POST /api/v1/solicitudes con Bearer JWT
+    SOL->>PROD: GET /api/v1/productos/codigo
+    PROD-->>SOL: 200 OK
+    SOL-->>GW: 201 Created PENDIENTE
+    GW-->>FE: 201 Created
+
+    U->>FE: Aprobar solicitud
+    FE->>GW: PATCH /api/v1/solicitudes/id/aprobar
+    GW->>SOL: PATCH /api/v1/solicitudes/id/aprobar
+    SOL-->>GW: 200 OK APROBADA
+    GW-->>FE: 200 OK
+
+    U->>FE: Desactivar producto
+    FE->>GW: PATCH /api/v1/productos/codigo/desactivar
+    GW->>PROD: PATCH /api/v1/productos/codigo/desactivar
+    PROD->>K: Evento codigoProducto
+    PROD-->>GW: 200 OK INACTIVO
+    K-->>SOL: Evento codigoProducto
+    SOL->>SOL: Rechaza solicitudes PENDIENTE
+```
 
