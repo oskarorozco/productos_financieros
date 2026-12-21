@@ -33,10 +33,15 @@ app:
       producto-desactivado: ${APP_KAFKA_TOPIC_PRODUCTO_DESACTIVADO}
   security:
     jwt-secret: ${JWT_SECRET}
+  openapi:
+    server-url: ${APP_OPENAPI_SERVER_URL:http://localhost:8080}
 
 springdoc:
+  api-docs:
+    path: /v3/api-docs
   swagger-ui:
-    path: /swagger-ui.html
+    config-url: /docs/productos/v3/api-docs/swagger-config
+    url: /docs/productos/v3/api-docs
 
 logging:
   pattern:
