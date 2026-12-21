@@ -43,7 +43,7 @@ El sistema digitaliza el ciclo de vida del catálogo bancario (`CUENTA_AHORROS`,
    cd productos_financieros
    ```
 
-2. **Crear el archivo de variables de entorno `.env` a partir de `.env.example`**:
+2. **Crear y configurar el archivo de variables de entorno `.env` a partir de `.env.example`**:
 
    En PowerShell:
 
@@ -57,12 +57,38 @@ El sistema digitaliza el ciclo de vida del catálogo bancario (`CUENTA_AHORROS`,
    cp .env.example .env
    ```
 
-   Completa en `.env` las credenciales de base de datos y un `JWT_SECRET` de al menos 32 caracteres para `HS256` (ejemplo de generación en PowerShell):
+   Edita `.env` con las credenciales de PostgreSQL y la clave de firma JWT. Si cambias las contraseñas después del primer arranque, recrea el volumen de base de datos con `docker compose down -v` antes de volver a levantar. Ejemplo:
+
+   ```env
+   POSTGRES_DB=productos_financieros
+   POSTGRES_USER=postgres
+   POSTGRES_PASSWORD=Oskar*1
+
+   PRODUCTOS_DB_USER=productos
+   PRODUCTOS_DB_PASSWORD=productos*1
+
+   SOLICITUDES_DB_USER=solicitudes
+   SOLICITUDES_DB_PASSWORD=solicitudes*1
+
+   JWT_SECRET=a7f3c91e4b820d5f6c19e3a47b28d0f591c4e6a23d7b80f14e5c2a9d6b38f012
+   ```
+
+   | Variable | Ejemplo | Para qué sirve |
+   | --- | --- | --- |
+   | `POSTGRES_DB` | `productos_financieros` | Nombre de la base de datos que crea `postgres:18` en su primer arranque y a la que se conectan ambos microservicios. |
+   | `POSTGRES_USER` | `postgres` | Usuario administrador de PostgreSQL usado por los scripts de inicialización para crear los esquemas y roles de cada servicio. |
+   | `POSTGRES_PASSWORD` | `Oskar*1` | Contraseña del usuario administrador de PostgreSQL (se aplica únicamente al inicializar un volumen vacío). |
+   | `PRODUCTOS_DB_USER` | `productos` | Usuario y nombre del esquema de base de datos exclusivo del microservicio `api-productos` (`currentSchema`). |
+   | `PRODUCTOS_DB_PASSWORD` | `productos*1` | Contraseña con la que `api-productos` se autentica contra PostgreSQL. |
+   | `SOLICITUDES_DB_USER` | `solicitudes` | Usuario y nombre del esquema de base de datos exclusivo del microservicio `api-solicitudes` (`currentSchema`). |
+   | `SOLICITUDES_DB_PASSWORD` | `solicitudes*1` | Contraseña con la que `api-solicitudes` se autentica contra PostgreSQL. |
+   | `JWT_SECRET` | `a7f3c91e4b820d5f6c19e3a47b28d0f591c4e6a23d7b80f14e5c2a9d6b38f012` | Clave simétrica compartida por `api-gateway`, `api-productos` y `api-solicitudes` para firmar y validar tokens JWT con `HS256` (mínimo 32 caracteres). |
+
+   Para pruebas locales también puedes pedirle a una IA que te genere una clave de ejemplo de al menos 32 caracteres (para producción, genérala siempre de forma local y aleatoria). Para generar un `JWT_SECRET` nuevo de 32 bytes (64 caracteres hexadecimales) en PowerShell:
 
    ```powershell
-   $bytes = New-Object byte[] 32
-   [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
-   [BitConverter]::ToString($bytes).Replace("-", "").ToLower()
+   \(bytes = New-Object byte[] 32 [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes(\)bytes)
+   [BitConverter]::ToString(\$bytes).Replace("-", "").ToLower()
    ```
 
 3. **Construir y levantar toda la plataforma con Docker Compose**:
@@ -237,7 +263,9 @@ docker compose logs productos solicitudes | grep "demo-corr-003"
 * **API Gateway (`api-gateway`)** con Spring Cloud Gateway Server WebMVC como única entrada pública en el puerto `8080`.
 * **Seguridad con Spring Security y JWT (`HS256`)** entregados en cookie `HttpOnly` (`PF_SESSION`), restringiendo la gestión de productos y creación de solicitudes a `ADMIN` y la aprobación a `ASESOR`.
 * **Identificador de correlación (`X-Correlation-Id`)** propagado desde Angular → Gateway → `api-solicitudes` → `api-productos` (HTTP y headers de Kafka) e impreso en los logs vía `MDC`.
-* **Documentación OpenAPI/Swagger** en los DTO y endpoints de los microservicios.
+* **Documentación OpenAPI/Swagger** en los DTO y endpoints de ambos microservicios, enrutada por `api-gateway` con el servidor configurado hacia `http://localhost:8080` para probar peticiones desde el navegador sin exponer los puertos internos:
+  * **Productos** (`http://localhost:8080/docs/productos/swagger-ui/index.html`): expone los endpoints para registrar, consultar por código, listar con paginación/filtros, actualizar y desactivar productos del catálogo.
+  * **Solicitudes** (`http://localhost:8080/docs/solicitudes/swagger-ui/index.html`): expone los endpoints para crear solicitudes de apertura, aprobar solicitudes pendientes y consultar por identificador o por documento del cliente.
 * **Frontend en Angular (`front`)** con pantalla de login, tabla de productos con creación y desactivación para `ADMIN`, y módulo de solicitudes con creación (`ADMIN`), consulta por documento y aprobación (`ASESOR`).
 
 ---
